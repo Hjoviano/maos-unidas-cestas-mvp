@@ -15,3 +15,4 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pytest
 .venv\Scripts\python.exe run.py## Revisao Tecnica 
 - Regra PEPS: lotes ordenados pela data de validade mais proxima.
+- Rotas Flask: /menu, /atendimento e /resultado com validacao de CPF.
