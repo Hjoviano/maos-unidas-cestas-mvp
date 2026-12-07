@@ -77,4 +77,4 @@ def test_rotas_principais_respondem():
     assert resp_atend.status_code == 200
 
     resp_estoque = client.get("/estoque")
-    assert resp_estoque.status_code == 200
+    assert resp_estoque.status_code == 200# Cobertura: cadastro CPF, duplicidade por ciclo e baixa PEPS.
