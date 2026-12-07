@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Registrar entrega — Mãos Unidas{% endblock %}
+
+{% block content %}
+  <section class="card" aria-labelledby="titulo-atendimento">
+    <h1 id="titulo-atendimento">Atendimento e entrega de cesta básica</h1>
+    <p>Verificação automática de CPF e duplicidade no ciclo selecionado.</p>
+
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="campo">
+        {{ form.cpf.label }}
+        {{ form.cpf(placeholder="000.000.000-00", autocomplete="off") }}
+        {% for erro in form.cpf.errors %}
+          <div class="erro-campo">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="campo">
+        {{ form.nome.label }}
+        {{ form.nome(placeholder="Nome completo do beneficiário") }}
+        {% for erro in form.nome.errors %}
+          <div class="erro-campo">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="campo">
+        {{ form.bairro.label }}
+        {{ form.bairro(placeholder="Ex.: Jardim das Flores") }}
+        {% for erro in form.bairro.errors %}
+          <div class="erro-campo">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="campo">
+        {{ form.ciclo_referencia.label }}
+        {{ form.ciclo_referencia() }}
+        {% for erro in form.ciclo_referencia.errors %}
+          <div class="erro-campo">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      {{ form.submit(class_="btn") }}
+    </form>
+  </section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Comprovante de atendimento — Mãos Unidas{% endblock %}
+
+{% block content %}
+  <section class="card" aria-labelledby="titulo-resultado">
+    <h1 id="titulo-resultado">{{ resultado.titulo }}</h1>
+    <div class="msg-sucesso" role="status">
+      <p>{{ resultado.mensagem }}</p>
+      <p><strong>Lote utilizado (PEPS):</strong> {{ resultado.lote }} | <strong>Saldo restante no lote:</strong> {{ resultado.saldo_lote }}</p>
+    </div>
+    <a class="btn" href="{{ url_for('main.atendimento') }}">Novo atendimento</a>
+    <a class="btn btn-secundario" href="{{ url_for('main.menu') }}">Voltar ao painel</a>
+  </section>
+{% endblock %}

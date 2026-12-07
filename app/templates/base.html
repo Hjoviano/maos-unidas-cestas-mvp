@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mãos Unidas — Cestas e Estoque (Protótipo Interativo)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --border-strong: #475569;
+      --border-soft: #cbd5e1;
+      --brand-primary: #14532d;
+      --brand-primary-hover: #166534;
+      --focus-ring: #0f172a;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+      outline: 3px solid #f59e0b;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 2px #0f172a;
+    }
+
+    .touch-target {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    body.capture-mode .proto-chrome {
+      display: none !important;
+    }
+
+    body.capture-mode {
+      background-color: #ffffff;
+    }
+
+    body.capture-mode .main-wrapper {
+      padding-top: 1.25rem;
+      padding-bottom: 1.5rem;
+      max-width: 68rem;
+    }
+
+    .capture-exit-fab {
+      display: none;
+    }
+
+    body.capture-mode .capture-exit-fab {
+      display: inline-flex;
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-200 selection:text-slate-900">
+
+  <header class="proto-chrome sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-700 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-200">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-700 text-white font-bold" aria-hidden="true">MU</span>
+        <span>Protótipo MVP • <strong class="text-white">Associação Mãos Unidas</strong></span>
+        <span class="hidden md:inline text-slate-400">| Dados fictícios</span>
+      </div>
+
+      <nav aria-label="Alternar entre telas do protótipo" class="flex items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          id="nav-btn-1"
+          onclick="goToScreen(1)"
+          class="touch-target px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer"
+        >
+          Tela 1: Menu
+        </button>
+        <button
+          type="button"
+          id="nav-btn-2"
+          onclick="goToScreen(2)"
+          class="touch-target px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer"
+        >
+          Tela 2: Entrega (CPF + PEPS)
+        </button>
+        <button
+          type="button"
+          id="nav-btn-3"
+          onclick="goToScreen(3)"
+          class="touch-target px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer"
+        >
+          Tela 3: Alertas / Resultado
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick="toggleCaptureMode(true)"
+          class="touch-target px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 transition cursor-pointer"
+          title="Ocultar barra de controle para captura de tela limpa"
+        >
+          <span aria-hidden="true">📷</span> Captura Limpa
+        </button>
+        <button
+          type="button"
+          onclick="resetDemoState()"
+          class="touch-target px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition cursor-pointer"
+          title="Restaurar dados fictícios iniciais"
+        >
+          Reiniciar Demo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <button
+    type="button"
+    onclick="toggleCaptureMode(false)"
+    class="capture-exit-fab touch-target items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-white border-2 border-amber-400 shadow-lg hover:bg-slate-800 cursor-pointer"
+  >
+    <span aria-hidden="true">↩</span> Sair da Captura Limpa
+  </button>
+
+  <main class="main-wrapper flex-1 w-full max-w-5xl mx-auto px-4 py-6">
+
+    <section aria-label="Identificação do sistema e sessão" class="bg-white border-2 border-slate-300 rounded-2xl p-4 sm:p-5 mb-6 shadow-xs">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">
+            Associação de Moradores e Ação Social Mãos Unidas
+          </p>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+            Mãos Unidas — Cestas e Estoque
+          </h1>
+          <p class="text-sm text-slate-700 mt-1">
+            Ciclo vigente: <strong class="font-semibold text-slate-900">Dezembro/2026</strong>
+            <span class="mx-1.5 text-slate-400" aria-hidden="true">•</span>
+            Operadora: <strong class="font-semibold text-slate-900">Carla Mendes</strong>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-100 border border-amber-500 text-slate-950 text-xs sm:text-sm font-semibold" role="status">
+            <span aria-hidden="true" class="text-base font-bold">⚠</span>
+            <span>PEPS ativo: <span id="header-peps-info">Lote #014 (Val. 18/01/2027)</span></span>
+          </div>
+          <button
+            type="button"
+            onclick="handleSessionExit()"
+            class="touch-target px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-900 border-2 border-slate-400 hover:bg-slate-200 transition cursor-pointer"
+          >
+            Sair da sessão
+          </button>
+        </div>
+      </div>
+
+      <div id="session-notice" class="hidden mt-3 p-3 rounded-xl bg-sky-50 border-2 border-sky-700 text-sky-950 text-sm flex items-center justify-between gap-3" role="alert">
+        <div class="flex items-center gap-2">
+          <span aria-hidden="true" class="font-bold text-base">ℹ</span>
+          <span><strong>Sessão encerrada na demonstração:</strong> Operadora Carla Mendes desconectada. Clique em "Reativar sessão" para continuar testando o fluxo.</span>
+        </div>
+        <button
+          type="button"
+          onclick="reactivateSession()"
+          class="touch-target px-3 py-1.5 rounded-lg bg-sky-900 text-white font-semibold text-xs sm:text-sm hover:bg-sky-800 cursor-pointer shrink-0"
+        >
+          Reativar sessão
+        </button>
+      </div>
+    </section>
+
+    <section id="screen-1" aria-labelledby="t1-heading" class="space-y-6">
+      <div class="bg-white border-2 border-slate-300 rounded-2xl p-5 sm:p-7 shadow-xs">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-5">
+          <div>
+            <span class="inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-700">
+              Tela 1 de 3 • Menu Inicial
+            </span>
+            <h2 id="t1-heading" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">
+              Central de Atendimento e Controle de Cestas
+            </h2>
+            <p class="text-sm sm:text-base text-slate-700 mt-1">
+              Selecione a ação desejada. O atendimento por CPF com baixa automática no lote mais antigo (PEPS) é o fluxo prioritário do dia.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 bg-emerald-50 border-2 border-emerald-800 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-950">
+              <span aria-hidden="true">★</span> Fluxo prioritário (RF01 • RF02 • RF03 • RF04)
+            </div>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-950">
+              Registrar Entrega de Cesta Básica por CPF
+            </h3>
+            <p class="text-sm text-slate-800">
+              Consulta ou cadastra família por CPF, verifica retirada no ciclo Dezembro/2026 e dá baixa no lote PEPS.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="goToScreen(2)"
+            class="touch-target px-6 py-3.5 rounded-xl bg-emerald-900 text-white font-bold text-base hover:bg-emerald-800 transition shadow-xs cursor-pointer shrink-0 flex items-center justify-center gap-2"
+          >
+            <span aria-hidden="true">➜</span>
+            <span>Iniciar Entrega por CPF</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+          <div class="border-2 border-slate-300 rounded-2xl p-5 flex flex-col justify-between bg-slate-50">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Consultar ou Cadastrar Beneficiário</h3>
+              <p class="text-sm text-slate-700 mt-1">
+                Abre o fluxo de busca por CPF e cadastro rápido de família no bairro de referência.
+              </p>
+            </div>
+            <div class="mt-4">
+              <button
+                type="button"
+                onclick="openScreen2FocusCpf()"
+                class="touch-target w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white text-slate-900 font-semibold text-sm border-2 border-slate-800 hover:bg-slate-100 transition cursor-pointer"
+              >
+                Consultar / Cadastrar CPF
+              </button>
+            </div>
+          </div>
+
+          <div class="border-2 border-slate-300 rounded-2xl p-5 flex flex-col justify-between bg-slate-50">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Estoque e Validade (Ordem PEPS)</h3>
+              <p class="text-sm text-slate-700 mt-1">
+                Inspeciona os lotes disponíveis ordenados pela data de validade mais próxima para evitar perdas.
+              </p>
+            </div>
+            <div class="mt-4">
+              <button
+                type="button"
+                onclick="openScreen3StockList()"
+                class="touch-target w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white text-slate-900 font-semibold text-sm border-2 border-slate-800 hover:bg-slate-100 transition cursor-pointer"
+              >
+                Ver Lotes e Saldos (PEPS)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-5 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+          <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-300">
+            <span class="block text-xs font-semibold text-slate-600">Lote prioritário (PEPS)</span>
+            <span class="font-bold text-slate-900 text-base" id="t1-lot-summary">Lote #014 — Cesta Básica</span>
+            <span class="block text-xs text-slate-700 mt-0.5">Validade: 18/01/2027 • Saldo: <strong id="t1-lot-balance">28</strong> un.</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-300">
+            <span class="block text-xs font-semibold text-slate-600">Família em atendimento</span>
+            <span class="font-bold text-slate-900 text-base">Maria Aparecida Souza</span>
+            <span class="block text-xs text-slate-700 mt-0.5">CPF: 123.456.789-00 • Jd. das Flores</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-300">
+            <span class="block text-xs font-semibold text-slate-600">Entregas no ciclo Dezembro/2026</span>
+            <span class="font-bold text-slate-900 text-base" id="t1-deliveries-count">14 entregas registradas</span>
+            <span class="block text-xs text-slate-700 mt-0.5">Controle de duplicidade ativo (RF03)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-2" aria-labelledby="t2-heading" class="hidden space-y-6">
+      <div class="bg-white border-2 border-slate-300 rounded-2xl p-5 sm:p-7 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
+          <div>
+            <span class="inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-700">
+              Tela 2 de 3 • Execução Central (RF01 • RF02 • RF04)
+            </span>
+            <h2 id="t2-heading" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">
+              Consulta por CPF, Lote PEPS e Baixa de Entrega
+            </h2>
+            <p class="text-sm text-slate-700 mt-0.5">
+              Preencha os campos obrigatórios (<span class="font-semibold text-slate-900">*</span>). O sistema valida os dados no servidor e aplica a prioridade PEPS.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="goToScreen(1)"
+            class="touch-target px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-900 border-2 border-slate-400 hover:bg-slate-200 transition cursor-pointer self-start"
+          >
+            ← Voltar ao Menu
+          </button>
+        </div>
+
+        <div id="form-error-box" class="hidden mt-5 p-4 rounded-xl bg-red-50 border-2 border-red-800 text-red-950 text-sm" role="alert">
+          <div class="flex items-start gap-2.5">
+            <span aria-hidden="true" class="text-lg font-bold leading-none mt-0.5">✖</span>
+            <div>
+              <p class="font-bold">Não foi possível prosseguir com a entrega — verifique os campos:</p>
+              <ul id="form-error-list" class="list-disc pl-5 mt-1 space-y-1"></ul>
+            </div>
+          </div>
+        </div>
+
+        <form id="delivery-form" onsubmit="submitDeliveryForm(event)" novalidate class="mt-6 space-y-6">
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border-2 border-slate-300 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-900">1. Identificação do Beneficiário (RF01)</h3>
+              <span class="text-xs font-semibold text-slate-700">Chave única: CPF</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div class="md:col-span-2">
+                <label for="cpf-input" class="block text-sm font-bold text-slate-900 mb-1">
+                  CPF do beneficiário <span class="text-red-800" aria-label="obrigatório">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="cpf-input"
+                  name="cpf"
+                  value="123.456.789-00"
+                  placeholder="000.000.000-00"
+                  oninput="lookupBeneficiaryByCpf()"
+                  class="touch-target w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-slate-600 text-slate-900 text-base font-medium"
+                />
+                <p id="cpf-help" class="text-xs text-slate-700 mt-1">
+                  Formato esperado: 11 dígitos (ex.: 123.456.789-00). Digite outro CPF fictício para simular cadastro rápido.
+                </p>
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  onclick="lookupBeneficiaryByCpf()"
+                  class="touch-target w-full px-4 py-2.5 rounded-xl bg-slate-800 text-white font-semibold text-sm hover:bg-slate-700 transition cursor-pointer"
+                >
+                  Consultar CPF
+                </button>
+              </div>
+            </div>
+
+            <div id="beneficiary-found-card" class="p-4 rounded-xl bg-white border border-slate-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold uppercase text-emerald-900">Cadastro localizado</p>
+                <p class="text-base font-bold text-slate-950" id="ben-name-display">Maria Aparecida Souza</p>
+                <p class="text-sm text-slate-700">
+                  Bairro de referência: <strong id="ben-neighborhood-display">Jd. das Flores</strong>
+                  <span class="mx-1.5" aria-hidden="true">•</span>
+                  Situação: <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-950 border border-emerald-700">Ativo</span>
+                </p>
+              </div>
+              <div class="text-xs sm:text-sm font-medium text-slate-800 bg-slate-100 px-3 py-2 rounded-lg border border-slate-300" id="ben-history-badge">
+                Última entrega: 05/12/2026 (Dezembro/2026)
+              </div>
+            </div>
+
+            <div id="beneficiary-new-box" class="hidden p-4 rounded-xl bg-amber-50 border-2 border-amber-600 space-y-4">
+              <div class="flex items-center gap-2 text-amber-950 font-bold text-sm">
+                <span aria-hidden="true">+</span>
+                <span>CPF não encontrado — Cadastro rápido de novo beneficiário (RF01)</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="new-ben-name" class="block text-sm font-bold text-slate-900 mb-1">
+                    Nome do responsável <span class="text-red-800">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="new-ben-name"
+                    name="nome_responsavel"
+                    placeholder="Ex.: João Carlos Pereira"
+                    class="touch-target w-full px-3.5 py-2 rounded-xl bg-white border-2 border-slate-600 text-slate-900 text-sm"
+                  />
+                </div>
+                <div>
+                  <label for="new-ben-neighborhood" class="block text-sm font-bold text-slate-900 mb-1">
+                    Bairro de referência <span class="text-red-800">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="new-ben-neighborhood"
+                    name="bairro_referencia"
+                    placeholder="Ex.: Vila Nova"
+                    class="touch-target w-full px-3.5 py-2 rounded-xl bg-white border-2 border-slate-600 text-slate-900 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border-2 border-slate-300 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-900">2. Lote de Estoque (Prioridade PEPS) e Quantidade (RF02 • RF04)</h3>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-md bg-amber-100 text-amber-950 border border-amber-700">
+                <span aria-hidden="true">⏱</span> Ordenado por menor validade
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="md:col-span-2">
+                <label for="lot-select" class="block text-sm font-bold text-slate-900 mb-1">
+                  Lote de estoque disponível <span class="text-red-800">*</span>
+                </label>
+                <select
+                  id="lot-select"
+                  name="lote_id"
+                  class="touch-target w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-slate-600 text-slate-900 text-sm sm:text-base font-medium"
+                >
+                </select>
+                <p class="text-xs text-slate-700 mt-1">
+                  O primeiro lote listado possui a data de validade mais próxima (método PEPS).
+                </p>
+              </div>
+
+              <div>
+                <label for="qty-input" class="block text-sm font-bold text-slate-900 mb-1">
+                  Quantidade entregue <span class="text-red-800">*</span>
+                </label>
+                <input
+                  type="number"
+                  id="qty-input"
+                  name="quantidade_entregue"
+                  min="1"
+                  step="1"
+                  value="1"
+                  class="touch-target w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-slate-600 text-slate-900 text-base font-semibold"
+                />
+                <p class="text-xs text-slate-700 mt-1">
+                  Mínimo de 1 unidade; não pode superar o saldo do lote.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+            <button
+              type="button"
+              onclick="goToScreen(1)"
+              class="touch-target px-5 py-3 rounded-xl bg-white text-slate-900 font-semibold text-sm border-2 border-slate-500 hover:bg-slate-100 transition cursor-pointer"
+            >
+              Cancelar e Voltar
+            </button>
+
+            <button
+              type="submit"
+              id="submit-delivery-btn"
+              class="touch-target px-6 py-3 rounded-xl bg-emerald-900 text-white font-bold text-base hover:bg-emerald-800 transition shadow-xs cursor-pointer"
+            >
+              Confirmar Entrega e Dar Baixa
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="screen-3" aria-labelledby="t3-heading" class="hidden space-y-6">
+      <div class="bg-white border-2 border-slate-300 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
+          <div>
+            <span class="inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-slate-200 text-slate-900 border border-slate-500">
+              Tela 3 de 3 • Alertas, Estoque PEPS e Resultados (RF03 • RF04 • RNF04)
+            </span>
+            <h2 id="t3-heading" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">
+              Resultado da Operação e Controle de Lotes
+            </h2>
+            <p class="text-sm text-slate-700 mt-0.5">
+              Todos os estados combinam texto explícito, símbolo/ícone e cor para evitar interpretação baseada apenas em cor.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="goToScreen(1)"
+            class="touch-target px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-900 border-2 border-slate-400 hover:bg-slate-200 transition cursor-pointer self-start"
+          >
+            ← Voltar ao Menu
+          </button>
+        </div>
+
+        <div id="result-banner" class="p-5 rounded-2xl border-2 bg-amber-50 border-amber-700 text-amber-950" role="region" aria-live="polite">
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-slate-900">Lotes de Estoque em Ordem PEPS (Menor Validade Primeiro)</h3>
+            <span class="text-xs font-semibold text-slate-700">Atualizado em tempo real no protótipo</span>
+          </div>
+
+          <div class="overflow-x-auto border-2 border-slate-300 rounded-xl">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-slate-900 border-b-2 border-slate-300">
+                  <th scope="col" class="py-3 px-4 font-bold">Lote</th>
+                  <th scope="col" class="py-3 px-4 font-bold">Item</th>
+                  <th scope="col" class="py-3 px-4 font-bold">Validade</th>
+                  <th scope="col" class="py-3 px-4 font-bold">Prioridade PEPS</th>
+                  <th scope="col" class="py-3 px-4 font-bold text-right">Saldo atual</th>
+                </tr>
+              </thead>
+              <tbody id="peps-table-body" class="divide-y divide-slate-200 bg-white">
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+          <button
+            type="button"
+            onclick="goToScreen(1)"
+            class="touch-target px-5 py-3 rounded-xl bg-white text-slate-900 font-semibold text-sm border-2 border-slate-500 hover:bg-slate-100 transition cursor-pointer"
+          >
+            Voltar ao Menu Inicial
+          </button>
+
+          <button
+            type="button"
+            onclick="goToScreen(2)"
+            class="touch-target px-6 py-3 rounded-xl bg-emerald-900 text-white font-bold text-base hover:bg-emerald-800 transition cursor-pointer"
+          >
+            Novo Atendimento por CPF →
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const INITIAL_STATE = {
+      currentScreen: 1,
+      sessionActive: true,
+      cycleLabel: "Dezembro/2026",
+      operatorName: "Carla Mendes",
+      beneficiaries: {
+        "123.456.789-00": {
+          cpf: "123.456.789-00",
+          nome_responsavel: "Maria Aparecida Souza",
+          bairro_referencia: "Jd. das Flores",
+          situacao_cadastro: "ativo",
+          ultima_entrega_ciclo: "05/12/2026"
+        }
+      },
+      lots: [
+        {
+          id_lote: "#014",
+          nome_item: "Cesta Básica",
+          data_validade: "18/01/2027",
+          quantidade_atual: 28,
+          priorityLabel: "1º Prioridade (Vence mais cedo)"
+        },
+        {
+          id_lote: "#015",
+          nome_item: "Cesta Básica",
+          data_validade: "14/03/2027",
+          quantidade_atual: 42,
+          priorityLabel: "2º Lote na fila PEPS"
+        }
+      ],
+      deliveriesCount: 14,
+      pendingDelivery: null,
+      lastResult: {
+        type: "warning",
+        title: "Alerta de possível entrega duplicada no ciclo Dezembro/2026",
+        message: "O CPF 123.456.789-00 (Maria Aparecida Souza) já possui entrega registrada em 05/12/2026 neste ciclo. Confirme apenas se houver autorização expressa da coordenação ou cancele para evitar duplicidade.",
+        meta: "Beneficiária: Maria Aparecida Souza • CPF: 123.456.789-00 • Lote sugerido: #014 (Val. 18/01/2027)"
+      }
+    };
+
+    let state = JSON.parse(JSON.stringify(INITIAL_STATE));
+
+    function normalizeCpf(raw) {
+      const digits = (raw || "").replace(/\D/g, "").slice(0, 11);
+      if (digits.length <= 3) return digits;
+      if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
+      if (digits.length <= 9) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
+      return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+    }
+
+    function isValidCpfFormat(formattedCpf) {
+      return /^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(formattedCpf);
+    }
+
+    function goToScreen(screenNumber) {
+      state.currentScreen = screenNumber;
+      [1, 2, 3].forEach((num) => {
+        const sec = document.getElementById(`screen-${num}`);
+        const navBtn = document.getElementById(`nav-btn-${num}`);
+        if (num === screenNumber) {
+          sec.classList.remove("hidden");
+          navBtn.className = "touch-target px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-700 text-white border border-emerald-400 transition cursor-pointer";
+          navBtn.setAttribute("aria-current", "page");
+        } else {
+          sec.classList.add("hidden");
+          navBtn.className = "touch-target px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition cursor-pointer";
+          navBtn.removeAttribute("aria-current");
+        }
+      });
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openScreen2FocusCpf() {
+      goToScreen(2);
+      setTimeout(() => {
+        const input = document.getElementById("cpf-input");
+        if (input) input.focus();
+      }, 60);
+    }
+
+    function openScreen3StockList() {
+      state.pendingDelivery = null;
+      state.lastResult = {
+        type: "info",
+        title: "Consulta de Lotes em Ordem PEPS (Menor Validade Primeiro)",
+        message: "Os lotes estão ordenados pela data de validade mais próxima para orientar a saída de alimentos antes do vencimento.",
+        meta: `Ciclo ${state.cycleLabel} • Lote prioritário: ${state.lots[0].id_lote} (Val. ${state.lots[0].data_validade})`
+      };
+      goToScreen(3);
+    }
+
+    function toggleCaptureMode(enable) {
+      document.body.classList.toggle("capture-mode", Boolean(enable));
+    }
+
+    function resetDemoState() {
+      state = JSON.parse(JSON.stringify(INITIAL_STATE));
+      const cpfInput = document.getElementById("cpf-input");
+      const qtyInput = document.getElementById("qty-input");
+      const newName = document.getElementById("new-ben-name");
+      const newNeigh = document.getElementById("new-ben-neighborhood");
+      const errBox = document.getElementById("form-error-box");
+
+      if (cpfInput) cpfInput.value = "123.456.789-00";
+      if (qtyInput) qtyInput.value = "1";
+      if (newName) newName.value = "";
+      if (newNeigh) newNeigh.value = "";
+      if (errBox) errBox.classList.add("hidden");
+
+      goToScreen(1);
+    }
+
+    function handleSessionExit() {
+      state.sessionActive = false;
+      document.getElementById("session-notice").classList.remove("hidden");
+    }
+
+    function reactivateSession() {
+      state.sessionActive = true;
+      document.getElementById("session-notice").classList.add("hidden");
+    }
+
+    function lookupBeneficiaryByCpf() {
+      const input = document.getElementById("cpf-input");
+      const formatted = normalizeCpf(input.value);
+      input.value = formatted;
+
+      const foundCard = document.getElementById("beneficiary-found-card");
+      const newBox = document.getElementById("beneficiary-new-box");
+
+      const ben = state.beneficiaries[formatted];
+      if (ben) {
+        foundCard.classList.remove("hidden");
+        newBox.classList.add("hidden");
+        document.getElementById("ben-name-display").textContent = ben.nome_responsavel;
+        document.getElementById("ben-neighborhood-display").textContent = ben.bairro_referencia;
+        document.getElementById("ben-history-badge").textContent = ben.ultima_entrega_ciclo
+          ? `Última entrega: ${ben.ultima_entrega_ciclo} (${state.cycleLabel})`
+          : `Sem entrega no ciclo ${state.cycleLabel}`;
+      } else {
+        foundCard.classList.add("hidden");
+        newBox.classList.remove("hidden");
+      }
+    }
+
+    function submitDeliveryForm(event) {
+      event.preventDefault();
+
+      const cpfRaw = document.getElementById("cpf-input").value.trim();
+      const formattedCpf = normalizeCpf(cpfRaw);
+      document.getElementById("cpf-input").value = formattedCpf;
+
+      const qtyVal = Number(document.getElementById("qty-input").value);
+      const selectedLotId = document.getElementById("lot-select").value;
+      const lot = state.lots.find((l) => l.id_lote === selectedLotId) || state.lots[0];
+
+      const errors = [];
+      if (!isValidCpfFormat(formattedCpf)) {
+        errors.push("Informe um CPF válido com 11 dígitos (ex.: 123.456.789-00).");
+      }
+
+      let beneficiary = state.beneficiaries[formattedCpf];
+      let isNewBeneficiary = false;
+      let newName = "";
+      let newNeighborhood = "";
+
+      if (!beneficiary && isValidCpfFormat(formattedCpf)) {
+        isNewBeneficiary = true;
+        newName = document.getElementById("new-ben-name").value.trim();
+        newNeighborhood = document.getElementById("new-ben-neighborhood").value.trim();
+        if (!newName) {
+          errors.push("CPF não cadastrado: preencha o 'Nome do responsável' para cadastro rápido.");
+        }
+        if (!newNeighborhood) {
+          errors.push("CPF não cadastrado: preencha o 'Bairro de referência' para cadastro rápido.");
+        }
+      }
+
+      if (!Number.isInteger(qtyVal) || qtyVal < 1) {
+        errors.push("A 'Quantidade entregue' deve ser um número inteiro maior ou igual a 1.");
+      } else if (lot && qtyVal > lot.quantidade_atual) {
+        errors.push(`A quantidade (${qtyVal}) excede o saldo disponível do ${lot.id_lote} (${lot.quantidade_atual} unidades).`);
+      }
+
+      const errorBox = document.getElementById("form-error-box");
+      const errorList = document.getElementById("form-error-list");
+
+      if (errors.length > 0) {
+        errorList.innerHTML = errors.map((e) => `<li>${e}</li>`).join("");
+        errorBox.classList.remove("hidden");
+        errorBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
+      }
+
+      errorBox.classList.add("hidden");
+
+      if (isNewBeneficiary) {
+        beneficiary = {
+          cpf: formattedCpf,
+          nome_responsavel: newName,
+          bairro_referencia: newNeighborhood,
+          situacao_cadastro: "ativo",
+          ultima_entrega_ciclo: null
+        };
+      }
+
+      if (beneficiary.ultima_entrega_ciclo) {
+        state.pendingDelivery = {
+          cpf: formattedCpf,
+          beneficiary,
+          isNewBeneficiary,
+          lotId: lot.id_lote,
+          qty: qtyVal
+        };
+        state.lastResult = {
+          type: "warning",
+          title: `Alerta de possível entrega duplicada no ciclo ${state.cycleLabel}`,
+          message: `O CPF ${formattedCpf} (${beneficiary.nome_responsavel}) já possui entrega registrada em ${beneficiary.ultima_entrega_ciclo} neste ciclo. Confirme apenas se houver autorização expressa da coordenação ou cancele para evitar duplicidade.`,
+          meta: `Beneficiário(a): ${beneficiary.nome_responsavel} • CPF: ${formattedCpf} • Lote selecionado: ${lot.id_lote} (Val. ${lot.data_validade}) • Qtd: ${qtyVal}`
+        };
+        goToScreen(3);
+        return;
+      }
+
+      finalizeDelivery({
+        cpf: formattedCpf,
+        beneficiary,
+        isNewBeneficiary,
+        lotId: lot.id_lote,
+        qty: qtyVal
+      });
+    }
+
+    function finalizeDelivery(deliveryData) {
+      if (deliveryData.isNewBeneficiary) {
+        state.beneficiaries[deliveryData.cpf] = deliveryData.beneficiary;
+      }
+
+      const lot = state.lots.find((l) => l.id_lote === deliveryData.lotId);
+      if (lot) {
+        lot.quantidade_atual = Math.max(0, lot.quantidade_atual - deliveryData.qty);
+      }
+
+      state.beneficiaries[deliveryData.cpf].ultima_entrega_ciclo = "07/12/2026";
+      state.deliveriesCount += 1;
+      state.pendingDelivery = null;
+
+      state.lastResult = {
+        type: "success",
+        title: `Entrega confirmada e baixa registrada no lote ${lot.id_lote} (PEPS)`,
+        message: `Registrada a entrega de ${deliveryData.qty} unidade(s) de Cesta Básica para ${deliveryData.beneficiary.nome_responsavel} (CPF ${deliveryData.cpf}) no ciclo ${state.cycleLabel}. Novo saldo do ${lot.id_lote}: ${lot.quantidade_atual} unidades.`,
+        meta: `Operadora: ${state.operatorName} • Bairro: ${deliveryData.beneficiary.bairro_referencia} • Validade do lote: ${lot.data_validade}`
+      };
+
+      goToScreen(3);
+    }
+
+    function confirmDuplicateOverride() {
+      if (!state.pendingDelivery) return;
+      finalizeDelivery(state.pendingDelivery);
+    }
+
+    function cancelDuplicateDelivery() {
+      state.pendingDelivery = null;
+      state.lastResult = {
+        type: "info",
+        title: "Entrega duplicada cancelada com segurança",
+        message: "Nenhuma baixa adicional foi efetuada no estoque e o saldo dos lotes permanece intacto.",
+        meta: `Ciclo ${state.cycleLabel} • Controle de duplicidade (RF03) respeitado`
+      };
+      renderResultBanner();
+    }
+
+    function renderHeaderAndSummary() {
+      const topLot = state.lots[0];
+      document.getElementById("header-peps-info").textContent =
+        `${topLot.id_lote.replace("#", "Lote #")} (Val. ${topLot.data_validade})`;
+      document.getElementById("t1-lot-summary").textContent =
+        `${topLot.id_lote.replace("#", "Lote #")} — ${topLot.nome_item}`;
+      document.getElementById("t1-lot-balance").textContent = topLot.quantidade_atual;
+      document.getElementById("t1-deliveries-count").textContent =
+        `${state.deliveriesCount} entregas registradas`;
+    }
+
+    function renderLotSelect() {
+      const select = document.getElementById("lot-select");
+      if (!select) return;
+      select.innerHTML = state.lots
+        .map((lot, idx) => {
+          const tag = idx === 0 ? "[PEPS • Validade mais próxima]" : "[Próximo lote PEPS]";
+          return `<option value="${lot.id_lote}">${tag} ${lot.id_lote.replace("#", "Lote #")} — Val. ${lot.data_validade} (Saldo: ${lot.quantidade_atual} un.)</option>`;
+        })
+        .join("");
+    }
+
+    function renderResultBanner() {
+      const banner = document.getElementById("result-banner");
+      if (!banner) return;
+      const res = state.lastResult;
+
+      if (res.type === "warning") {
+        banner.className = "p-5 rounded-2xl border-2 bg-amber-50 border-amber-700 text-amber-950 space-y-3";
+        const actionButtons = state.pendingDelivery
+          ? `
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button
+                type="button"
+                onclick="confirmDuplicateOverride()"
+                class="touch-target px-4 py-2.5 rounded-xl bg-amber-900 text-white font-bold text-sm hover:bg-amber-800 transition cursor-pointer"
+              >
+                Confirmar mesmo assim (com ciência)
+              </button>
+              <button
+                type="button"
+                onclick="cancelDuplicateDelivery()"
+                class="touch-target px-4 py-2.5 rounded-xl bg-white text-slate-900 font-semibold text-sm border-2 border-slate-700 hover:bg-slate-100 transition cursor-pointer"
+              >
+                Cancelar entrega duplicada
+              </button>
+            </div>
+          `
+          : "";
+        banner.innerHTML = `
+          <div class="flex items-start gap-3">
+            <span aria-hidden="true" class="text-2xl font-bold leading-none">⚠</span>
+            <div class="space-y-1.5">
+              <p class="text-xs font-bold uppercase tracking-wider">Alerta de Duplicidade no Ciclo (RF03)</p>
+              <h4 class="text-lg font-bold">${res.title}</h4>
+              <p class="text-sm leading-relaxed">${res.message}</p>
+              <p class="text-xs font-semibold pt-1">${res.meta}</p>
+              ${actionButtons}
+            </div>
+          </div>
+        `;
+      } else if (res.type === "success") {
+        banner.className = "p-5 rounded-2xl border-2 bg-emerald-50 border-emerald-800 text-emerald-950 space-y-2";
+        banner.innerHTML = `
+          <div class="flex items-start gap-3">
+            <span aria-hidden="true" class="text-2xl font-bold leading-none">✔</span>
+            <div class="space-y-1.5">
+              <p class="text-xs font-bold uppercase tracking-wider">Confirmação de Entrega e Baixa PEPS (RF04)</p>
+              <h4 class="text-lg font-bold">${res.title}</h4>
+              <p class="text-sm leading-relaxed">${res.message}</p>
+              <p class="text-xs font-semibold pt-1">${res.meta}</p>
+            </div>
+          </div>
+        `;
+      } else {
+        banner.className = "p-5 rounded-2xl border-2 bg-sky-50 border-sky-800 text-sky-950 space-y-2";
+        banner.innerHTML = `
+          <div class="flex items-start gap-3">
+            <span aria-hidden="true" class="text-2xl font-bold leading-none">ℹ</span>
+            <div class="space-y-1.5">
+              <p class="text-xs font-bold uppercase tracking-wider">Posição de Estoque PEPS (RF02 • RNF04)</p>
+              <h4 class="text-lg font-bold">${res.title}</h4>
+              <p class="text-sm leading-relaxed">${res.message}</p>
+              <p class="text-xs font-semibold pt-1">${res.meta}</p>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderPepsTable() {
+      const tbody = document.getElementById("peps-table-body");
+      if (!tbody) return;
+      tbody.innerHTML = state.lots
+        .map((lot, idx) => {
+          const badge = idx === 0
+            ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-950 border border-amber-700"><span aria-hidden="true">⏱</span> ${lot.priorityLabel}</span>`
+            : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-400">${lot.priorityLabel}</span>`;
+          return `
+            <tr>
+              <td class="py-3 px-4 font-bold text-slate-900">${lot.id_lote}</td>
+              <td class="py-3 px-4 text-slate-800">${lot.nome_item}</td>
+              <td class="py-3 px-4 font-medium text-slate-900">${lot.data_validade}</td>
+              <td class="py-3 px-4">${badge}</td>
+              <td class="py-3 px-4 text-right font-bold text-slate-950">${lot.quantidade_atual} un.</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderAll() {
+      renderHeaderAndSummary();
+      renderLotSelect();
+      renderResultBanner();
+      renderPepsTable();
+    }
+
+    lookupBeneficiaryByCpf();
+    goToScreen(1);
+  </script>
+</body>
+</html>
