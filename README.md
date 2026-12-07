@@ -13,4 +13,4 @@ Protótipo funcional (MVP) desenvolvido em Python e Flask para apoiar o atendime
 python -m venv .venv
 .venv\Scripts\pip.exe install -r requirements.txt
 .venv\Scripts\python.exe -m pytest
-.venv\Scripts\python.exe run.py
+.venv\Scripts\python.exe run.py## Revisao Tecnica 
