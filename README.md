@@ -14,3 +14,4 @@ python -m venv .venv
 .venv\Scripts\pip.exe install -r requirements.txt
 .venv\Scripts\python.exe -m pytest
 .venv\Scripts\python.exe run.py## Revisao Tecnica 
+- Regra PEPS: lotes ordenados pela data de validade mais proxima.
